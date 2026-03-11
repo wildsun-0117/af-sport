@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AF-SPORT Analysis</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: white;
+      background:
+        linear-gradient(rgba(0,0,0,0.82), rgba(0,0,0,0.82)),
+        url("dunkbackground.jpg");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      min-height: 100vh;
+      padding: 30px 16px 60px;
+      box-sizing: border-box;
+    }
+
+    .wrap {
+      width: 1100px;
+      max-width: 95vw;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+      font-size: 44px;
+    }
+
+    .subtitle {
+      text-align: center;
+      opacity: 0.9;
+      margin-bottom: 28px;
+    }
+
+    .top-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      color: white;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .back-btn { background: #2563eb; }
+    .clear-btn { background: #c0392b; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .summary-card,
+    .set-card {
+      background: rgba(20,20,20,0.9);
+      border-radius: 14px;
+      padding: 18px;
+      box-sizing: border-box;
+    }
+
+    .summary-card h3,
+    .set-card h3 {
+      margin-top: 0;
+    }
+
+    .set-list {
+      display: grid;
+      gap: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: rgba(255,255,255,0.06);
+    }
+
+    .empty {
+      text-align: center;
+      opacity: 0.85;
+      padding: 40px 20px;
+      background: rgba(20,20,20,0.9);
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Workout Analysis</h1>
+    <p class="subtitle">Set-by-set rep quality, score and AI suggestions</p>
+
+    <div class="top-actions">
+      <a class="btn back-btn" href="index.html">Back to Training</a>
+      <button class="btn clear-btn" id="clearBtn">Clear Data</button>
+    </div>
+
+    <div id="content"></div>
+  </div>
+
+  <script>
+    const content = document.getElementById("content");
+    const clearBtn = document.getElementById("clearBtn");
+
+    const raw = localStorage.getItem("afSportWorkoutData");
+
+    if (!raw) {
+      content.innerHTML = '<div class="empty">No workout data found. Go back and record a session first.</div>';
+    } else {
+      const data = JSON.parse(raw);
+
+      const allReps = data.sets.flatMap(set => set.reps);
+      const totalReps = allReps.length;
+      const avgScore = totalReps
+        ? (allReps.reduce((sum, rep) => sum + rep.score, 0) / totalReps).toFixed(1)
+        : "--";
+
+      const excellentCount = allReps.filter(rep => rep.quality === "Excellent").length;
+
+      let overallAdvice = "Good session overall.";
+      if (totalReps === 0) {
+        overallAdvice = "No reps were recorded.";
+      } else if (Number(avgScore) < 75) {
+        overallAdvice = "Main focus: improve depth and slow down each rep for more control.";
+      } else if (Number(avgScore) < 85) {
+        overallAdvice = "Solid work. Improve consistency across all reps and aim for deeper squats.";
+      } else {
+        overallAdvice = "Very strong session. Keep the same depth, rhythm and control.";
+      }
+
+      let html = `
+        <div class="summary-grid">
+          <div class="summary-card">
+            <h3>Total Sets</h3>
+            <p>${data.totalSets}</p>
+          </div>
+          <div class="summary-card">
+            <h3>Total Reps</h3>
+            <p>${totalReps}</p>
+          </div>
+          <div class="summary-card">
+            <h3>Average Score</h3>
+            <p>${avgScore}</p>
+          </div>
+          <div class="summary-card">
+            <h3>Excellent Reps</h3>
+            <p>${excellentCount}</p>
+          </div>
+        </div>
+
+        <div class="summary-card" style="margin-bottom:24px;">
+          <h3>Overall AI Advice</h3>
+          <p>Target reps per set: ${data.targetReps}</p>
+          <p>${overallAdvice}</p>
+        </div>
+
+        <div class="set-list">
+      `;
+
+      data.sets.forEach(set => {
+        const summary = set.summary || {
+          totalReps: set.reps.length,
+          averageScore: set.reps.length
+            ? (set.reps.reduce((sum, rep) => sum + rep.score, 0) / set.reps.length).toFixed(1)
+            : 0,
+          advice: "No summary available."
+        };
+
+        html += `
+          <div class="set-card">
+            <h3>Set ${set.setNumber}</h3>
+            <p><strong>Total reps:</strong> ${summary.totalReps}</p>
+            <p><strong>Average score:</strong> ${summary.averageScore}</p>
+            <p><strong>Set advice:</strong> ${summary.advice}</p>
+        `;
+
+        if (set.reps.length === 0) {
+          html += `<p>No reps recorded in this set.</p></div>`;
+        } else {
+          html += `
+            <table>
+              <thead>
+                <tr>
+                  <th>Rep</th>
+                  <th>Min Knee Angle</th>
+                  <th>Quality</th>
+                  <th>Score</th>
+                  <th>AI Advice</th>
+                </tr>
+              </thead>
+              <tbody>
+          `;
+
+          set.reps.forEach(rep => {
+            html += `
+              <tr>
+                <td>${rep.repNumber}</td>
+                <td>${rep.minKneeAngle}°</td>
+                <td>${rep.quality}</td>
+                <td>${rep.score}</td>
+                <td>${rep.advice}</td>
+              </tr>
+            `;
+          });
+
+          html += `
+              </tbody>
+            </table>
+          </div>
+          `;
+        }
+      });
+
+      html += `</div>`;
+      content.innerHTML = html;
+    }
+
+    clearBtn.addEventListener("click", () => {
+      localStorage.removeItem("afSportWorkoutData");
+      location.reload();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AF-SPORT</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: white;
+      text-align: center;
+      background:
+        linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.65)),
+        url("dunkbackground.jpg");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      min-height: 100vh;
+      padding: 30px 16px 60px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      font-size: 56px;
+      font-weight: 800;
+      margin: 10px 0 10px;
+    }
+
+    .subtitle {
+      margin: 0 0 20px 0;
+      font-size: 20px;
+      opacity: 0.9;
+    }
+
+    .hero-btn {
+      margin: 0 0 20px 0;
+      padding: 10px 22px;
+      font-size: 16px;
+      font-weight: 600;
+      background: transparent;
+      border: 2px solid white;
+      border-radius: 20px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .features {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      margin-top: 10px;
+      margin-bottom: 28px;
+      opacity: 0.88;
+    }
+
+    .container {
+      position: relative;
+      width: 900px;
+      max-width: 95vw;
+      margin: auto;
+    }
+
+    video, canvas {
+      width: 100%;
+      border-radius: 14px;
+    }
+
+    video {
+      display: none;
+    }
+
+    .panel {
+      margin: 24px auto;
+      width: 900px;
+      max-width: 95vw;
+      background: rgba(20, 20, 20, 0.92);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: left;
+      box-sizing: border-box;
+    }
+
+    .config-grid,
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .card label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 8px;
+      opacity: 0.85;
+    }
+
+    .card input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .info-item {
+      margin: 8px 0;
+      font-size: 20px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .btn {
+      padding: 12px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      color: white;
+      font-weight: 700;
+    }
+
+    .start-btn { background: #00a86b; }
+    .stop-btn { background: #c0392b; }
+    .next-btn { background: #2563eb; }
+    .analysis-btn { background: #7c3aed; }
+
+    .btn:disabled {
+      background: #666;
+      cursor: not-allowed;
+    }
+
+    .set-box {
+      margin-top: 10px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    footer {
+      margin-top: 40px;
+      opacity: 0.85;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <h1>AF-SPORT</h1>
+  <p class="subtitle">AI Motion Analysis Platform</p>
+  <button class="hero-btn" id="heroStartBtn">Start AI Analysis</button>
+
+  <div class="features">
+    <div>Real-time Pose Tracking</div>
+    <div>Squat Counting & Set Tracking</div>
+    <div>Workout Feedback & Analysis</div>
+  </div>
+
+  <div class="panel">
+    <div class="config-grid">
+      <div class="card">
+        <label for="setCountInput">Number of Sets</label>
+        <input id="setCountInput" type="number" min="1" value="3" />
+      </div>
+      <div class="card">
+        <label for="targetRepsInput">Target Reps Per Set</label>
+        <input id="targetRepsInput" type="number" min="1" value="10" />
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="card"><div class="info-item">Knee Angle: <span id="kneeAngle">--</span></div></div>
+      <div class="card"><div class="info-item">Status: <span id="status">Waiting...</span></div></div>
+      <div class="card"><div class="info-item">Current Set: <span id="currentSet">1</span></div></div>
+      <div class="card"><div class="info-item">Current Rep: <span id="repCount">0</span></div></div>
+    </div>
+
+    <div class="button-row">
+      <button class="btn start-btn" id="startBtn">Start Camera</button>
+      <button class="btn stop-btn" id="stopBtn" disabled>Stop Camera</button>
+      <button class="btn next-btn" id="nextSetBtn" disabled>Next Set</button>
+      <button class="btn analysis-btn" id="analysisBtn" disabled>Analysis</button>
+    </div>
+
+    <div class="set-box" id="setSummaryBox">
+      No workout data yet.
+    </div>
+  </div>
+
+  <div class="container">
+    <video id="video" autoplay playsinline></video>
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <footer>
+    <p>AF-SPORT</p>
+    <p>AI Motion Analysis Platform</p>
+    <p>© 2026 AF-SPORT</p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
